@@ -40,9 +40,9 @@ fi
 # Point directly to native macOS release database in Application Support
 export KANBAN_DB_PATH="${KANBAN_DB_PATH:-${HOME}/Library/Application Support/com.kanban.macos/kanban.db}"
 
-# Read KANBAN_AUTH_TOKEN from ~/.kanban-env (or ~/kanban-env, ~/.env) if not already set in environment
+# Read KANBAN_AUTH_TOKEN from ~/.kanban-env (or ~/kanban-env) if not already set in environment
 if [ -z "${KANBAN_AUTH_TOKEN}" ]; then
-  for ENV_FILE in "${HOME}/.kanban-env" "${HOME}/kanban-env" "${HOME}/.env"; do
+  for ENV_FILE in "${HOME}/.kanban-env" "${HOME}/kanban-env"; do
     if [ -f "${ENV_FILE}" ]; then
       TOKEN_FROM_ENV="$(grep -E '^[[:space:]]*KANBAN_AUTH_TOKEN=' "${ENV_FILE}" 2>/dev/null | head -n 1 | cut -d'=' -f2- | tr -d '"'"'" | tr -d '\r' | xargs)"
       if [ -n "${TOKEN_FROM_ENV}" ]; then

@@ -60,7 +60,6 @@ export class McpServer {
         const candidates = [
           path.join(process.env.HOME || "", ".kanban-env"),
           path.join(process.env.HOME || "", "kanban-env"),
-          path.join(process.env.HOME || "", ".env"),
         ];
         for (const candidate of candidates) {
           if (fs.existsSync(candidate)) {
