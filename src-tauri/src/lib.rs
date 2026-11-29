@@ -66,13 +66,27 @@ fn show_in_finder(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Only http(s) URLs may reach `open`; anything else (file paths, app schemes) could launch local code.
+fn validate_external_url(url: &str) -> Result<&str, String> {
+    let trimmed = url.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    let has_web_scheme = lower.starts_with("http://") || lower.starts_with("https://");
+    let has_bad_char = trimmed.chars().any(|c| c.is_control() || c.is_whitespace());
+    if !has_web_scheme || has_bad_char {
+        return Err("Only http(s) URLs can be opened".to_string());
+    }
+    Ok(trimmed)
+}
+
 #[tauri::command]
 fn open_external_url(url: String) -> Result<(), String> {
+    let url = validate_external_url(&url)?;
     #[cfg(target_os = "macos")]
     {
         use std::process::Command;
-        let _ = Command::new("open")
-            .arg(&url)
+        Command::new("open")
+            .arg("--")
+            .arg(url)
             .spawn()
             .map_err(|e| e.to_string())?;
     }
@@ -81,6 +95,27 @@ fn open_external_url(url: String) -> Result<(), String> {
         let _ = url;
     }
     Ok(())
+}
+
+/// Maps UI sound ids and known macOS system sounds to a system sound name; unknown values fall back to Ping.
+fn resolve_sound_name(sound: Option<&str>) -> &'static str {
+    match sound {
+        Some("alarm") | Some("ping") | Some("Ping") => "Ping",
+        Some("chime") | Some("Glass") => "Glass",
+        Some("bell") | Some("Hero") => "Hero",
+        Some("Basso") => "Basso",
+        Some("Blow") => "Blow",
+        Some("Bottle") => "Bottle",
+        Some("Frog") => "Frog",
+        Some("Funk") => "Funk",
+        Some("Morse") => "Morse",
+        Some("Pop") => "Pop",
+        Some("Purr") => "Purr",
+        Some("Sosumi") => "Sosumi",
+        Some("Submarine") => "Submarine",
+        Some("Tink") => "Tink",
+        _ => "Ping",
+    }
 }
 
 #[tauri::command]
@@ -95,35 +130,29 @@ fn send_native_notification(
     {
         use std::process::Command;
 
-        let escape_str = |s: &str| -> String { s.replace('\\', "\\\\").replace('"', "\\\"") };
+        let sound_name = resolve_sound_name(sound.as_deref());
 
-        let clean_title = escape_str(&title);
-        let clean_body = escape_str(&body);
-        let sound_name = match sound.as_deref() {
-            Some("alarm") => "Ping",
-            Some("chime") => "Glass",
-            Some("bell") => "Hero",
-            Some("ping") => "Ping",
-            Some(s) if !s.is_empty() => s,
-            _ => "Ping",
-        };
+        // Values travel as osascript argv, never spliced into the script source.
+        let script = [
+            "on run argv",
+            "set sub to item 3 of argv",
+            "if sub is \"\" then",
+            "display notification (item 1 of argv) with title (item 2 of argv) sound name (item 4 of argv)",
+            "else",
+            "display notification (item 1 of argv) with title (item 2 of argv) subtitle sub sound name (item 4 of argv)",
+            "end if",
+            "end run",
+        ];
 
-        let script = if let Some(sub) = subtitle {
-            let clean_sub = escape_str(&sub);
-            format!(
-                "display notification \"{}\" with title \"{}\" subtitle \"{}\" sound name \"{}\"",
-                clean_body, clean_title, clean_sub, sound_name
-            )
-        } else {
-            format!(
-                "display notification \"{}\" with title \"{}\" sound name \"{}\"",
-                clean_body, clean_title, sound_name
-            )
-        };
-
-        let _ = Command::new("osascript")
-            .arg("-e")
-            .arg(&script)
+        let mut cmd = Command::new("osascript");
+        for line in script {
+            cmd.arg("-e").arg(line);
+        }
+        cmd.arg("--")
+            .arg(&body)
+            .arg(&title)
+            .arg(subtitle.as_deref().unwrap_or(""))
+            .arg(sound_name)
             .spawn()
             .map_err(|e| e.to_string())?;
 
@@ -164,4 +193,31 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn external_url_allows_only_http_s() {
+        assert!(validate_external_url("https://example.com/a?b=1").is_ok());
+        assert!(validate_external_url("HTTP://example.com").is_ok());
+        assert!(validate_external_url("file:///Applications/Calculator.app").is_err());
+        assert!(validate_external_url("/Users/x/run.command").is_err());
+        assert!(validate_external_url("-a Calculator").is_err());
+        assert!(validate_external_url("https://a.com\n--arg").is_err());
+        assert!(validate_external_url("javascript:alert(1)").is_err());
+    }
+
+    #[test]
+    fn sound_name_is_allowlisted() {
+        assert_eq!(resolve_sound_name(Some("chime")), "Glass");
+        assert_eq!(resolve_sound_name(Some("Tink")), "Tink");
+        assert_eq!(
+            resolve_sound_name(Some("x\" & do shell script \"id")),
+            "Ping"
+        );
+        assert_eq!(resolve_sound_name(None), "Ping");
+    }
 }
