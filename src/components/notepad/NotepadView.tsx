@@ -25,6 +25,7 @@ import { useTickets } from "../../context/TicketContext";
 import { NoteService, type NoteRecord, type UpdateNoteInput } from "../../lib/notes/noteService";
 import { MarkdownRenderer, toggleMarkdownTask } from "../common/MarkdownRenderer";
 import { WhiteboardCanvas } from "./WhiteboardCanvas";
+import { useConfirm } from "../common/ConfirmDialog";
 
 export function NotepadView() {
   const { user } = useAuth();
@@ -33,6 +34,7 @@ export function NotepadView() {
   const { refreshTickets } = useTickets();
 
   const [notes, setNotes] = useState<NoteRecord[]>([]);
+  const confirm = useConfirm();
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"edit" | "preview" | "split">("split");
@@ -199,8 +201,10 @@ export function NotepadView() {
     }
   };
 
-  const handleDeleteNote = (noteId: string) => {
+  const handleDeleteNote = async (noteId: string) => {
     if (!user) return;
+    const ok = await confirm({ title: "Delete Note", message: "This note will be permanently removed." });
+    if (!ok) return;
     try {
       noteService.deleteNote(noteId, user.id);
       const remaining = notes.filter((n) => n.id !== noteId);

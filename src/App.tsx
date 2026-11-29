@@ -8,7 +8,9 @@ import { TabProvider } from "./context/TabContext";
 import { TodoProvider } from "./context/TodoContext";
 import { FocusProvider } from "./context/FocusContext";
 import { AppShell } from "./components/layout/AppShell";
+import { ConfirmProvider } from "./components/common/ConfirmDialog";
 import { AuthModal } from "./components/auth/AuthModal";
+import { zoomIn, zoomOut, resetZoom, zoomShortcutAction } from "./utils/zoom";
 
 function KanbanAppContent() {
   const { user, isLoading } = useAuth();
@@ -30,6 +32,12 @@ function KanbanAppContent() {
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      const zoomAction = zoomShortcutAction(e);
+      if (zoomAction) {
+        e.preventDefault();
+        void (zoomAction === "in" ? zoomIn() : zoomAction === "out" ? zoomOut() : resetZoom());
+        return;
+      }
       if (
         ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "r") ||
         e.key === "F5"
@@ -91,7 +99,9 @@ function KanbanAppContent() {
 export function App() {
   return (
     <AuthProvider>
-      <KanbanAppContent />
+      <ConfirmProvider>
+        <KanbanAppContent />
+      </ConfirmProvider>
     </AuthProvider>
   );
 }

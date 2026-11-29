@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { CheckSquare, Square, Trash2, Plus, Check } from "lucide-react";
 import { useTickets } from "../../context/TicketContext";
 import type { Subtask } from "../../lib/tickets/subtaskService";
+import { useConfirm } from "../common/ConfirmDialog";
 
 interface SubtaskListProps {
   ticketId: string;
@@ -15,6 +16,7 @@ export function SubtaskList({ ticketId }: SubtaskListProps) {
     toggleSubtask,
     deleteSubtask,
   } = useTickets();
+  const confirm = useConfirm();
 
   const [subtasks, setSubtasks] = useState<Subtask[]>([]);
   const [newTitle, setNewTitle] = useState("");
@@ -56,8 +58,10 @@ export function SubtaskList({ ticketId }: SubtaskListProps) {
     loadSubtasks();
   };
 
-  const handleDelete = (subtaskId: string, e: React.MouseEvent) => {
+  const handleDelete = async (subtaskId: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    const ok = await confirm({ title: "Delete Subtask", message: "This subtask will be permanently removed." });
+    if (!ok) return;
     deleteSubtask(subtaskId);
     loadSubtasks();
   };

@@ -14,6 +14,7 @@ import { useTickets } from "../../context/TicketContext";
 import { useTabs } from "../../context/TabContext";
 import { StatusIcon } from "../ui/StatusIcon";
 import type { TicketRecord } from "../../lib/tickets/ticketService";
+import { useConfirm } from "../common/ConfirmDialog";
 
 export interface ContextMenuPosition {
   x: number;
@@ -31,6 +32,7 @@ export function TicketContextMenu({
   position,
   onClose,
 }: TicketContextMenuProps) {
+  const confirm = useConfirm();
   const {
     openTicketDetail,
     deleteTicket,
@@ -115,7 +117,12 @@ export function TicketContextMenu({
     onClose();
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
+    const ok = await confirm({
+      title: "Delete Ticket",
+      message: <>Delete <strong>{ticket.identifier}: {ticket.title}</strong>? Its subtasks and comments will be permanently removed.</>,
+    });
+    if (!ok) return;
     deleteTicket(ticket.id);
     onClose();
   };

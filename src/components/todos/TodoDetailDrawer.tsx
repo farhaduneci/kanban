@@ -44,6 +44,7 @@ import {
   getLocalTimezoneShort,
   getLocalTimezoneFull,
 } from "../../utils/cadenceTime";
+import { useConfirm } from "../common/ConfirmDialog";
 
 interface TodoDetailDrawerProps {
   onOpenConvertModal?: (todo: TodoRecord) => void;
@@ -77,6 +78,7 @@ export function TodoDetailDrawer({ onOpenConvertModal }: TodoDetailDrawerProps) 
     removeStep,
     setReminder,
   } = useTodos();
+  const confirm = useConfirm();
   const { openTicketTab } = useTabs();
   const { tickets } = useTickets();
 
@@ -337,7 +339,9 @@ export function TodoDetailDrawer({ onOpenConvertModal }: TodoDetailDrawerProps) 
             <button
               type="button"
               className="btn-ghost btn-sm danger"
-              onClick={() => {
+              onClick={async () => {
+                const ok = await confirm({ title: "Delete Todo", message: "This todo will be permanently removed." });
+                if (!ok) return;
                 deleteTodo(selectedTodo.id);
                 setSelectedTodo(null);
               }}

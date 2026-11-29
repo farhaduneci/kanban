@@ -31,6 +31,7 @@ import { useTickets } from "../../context/TicketContext";
 import { useTodos } from "../../context/TodoContext";
 import { NewProjectModal } from "../projects/NewProjectModal";
 import { WorkspaceSwitcher } from "../workspace/WorkspaceSwitcher";
+import { useConfirm } from "../common/ConfirmDialog";
 
 interface SidebarProps {
   onOpenSettings?: () => void;
@@ -56,6 +57,7 @@ export function Sidebar({ onOpenSettings, onOpenMcpSettings }: SidebarProps) {
   const { status: focusStatus, formattedTime } = useFocus();
   const { projects, pinnedProjects, activeProject, selectProject, setActiveView, activeView } = useProject();
   const { savedQueries, loadSavedQuery, activeSavedQueryId, deleteSavedQuery } = useQuery();
+  const confirm = useConfirm();
   const { tickets, archivedTickets } = useTickets();
   const { todayCount, totalActiveCount } = useTodos();
   const [searchQuery, setSearchQuery] = useState("");
@@ -272,8 +274,10 @@ export function Sidebar({ onOpenSettings, onOpenMcpSettings }: SidebarProps) {
 
                   <button
                     type="button"
-                    onClick={(e) => {
+                    onClick={async (e) => {
                       e.stopPropagation();
+                      const ok = await confirm({ title: "Delete Saved Query", message: <>Delete <strong>{sq.name}</strong>?</> });
+                      if (!ok) return;
                       deleteSavedQuery(sq.id);
                     }}
                     style={{

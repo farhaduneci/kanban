@@ -56,6 +56,7 @@ import {
   sendDesktopNotification,
   isTauriEnvironment,
 } from "../../utils/notifications";
+import { ZOOM_LEVELS, ZOOM_CHANGED_EVENT, getStoredZoom, setZoom, resetZoom } from "../../utils/zoom";
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -111,6 +112,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
   const [reducedMotion, setReducedMotion] = useState(false);
   const [linkTarget, setLinkTarget] = useState<LinkOpenTarget>("tab");
+  const [interfaceScale, setInterfaceScale] = useState<number>(() => getStoredZoom());
+
+  // Keeps the slider in step with Cmd +/-/0 presses made while settings is open.
+  useEffect(() => {
+    const onZoomChanged = (e: Event) => setInterfaceScale((e as CustomEvent<number>).detail);
+    window.addEventListener(ZOOM_CHANGED_EVENT, onZoomChanged);
+    return () => window.removeEventListener(ZOOM_CHANGED_EVENT, onZoomChanged);
+  }, []);
 
   // Eye-comfort gradient canvas tints
   const [gradientPreference, setGradientPreferenceState] = useState<string>(() => {
@@ -590,6 +599,39 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     >
                       <Monitor size={18} color={theme === "system" ? "var(--accent-blue)" : "var(--text-secondary)"} />
                       <span style={{ fontSize: "var(--text-xs)", fontWeight: 500 }}>Auto (System)</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Interface scale */}
+                <div className="settings-group" style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: "var(--space-4)" }}>
+                  <h3 className="settings-group-title">Interface Scale</h3>
+                  <p className="settings-group-desc">
+                    Zoom the whole interface. Shortcuts: Cmd + to zoom in, Cmd - to zoom out, Cmd 0 to reset.
+                  </p>
+                  <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", marginTop: "var(--space-2)" }}>
+                    <input
+                      type="range"
+                      data-testid="interface-scale-slider"
+                      aria-label="Interface scale"
+                      min={0}
+                      max={ZOOM_LEVELS.length - 1}
+                      step={1}
+                      value={Math.max(0, ZOOM_LEVELS.findIndex((l) => l >= interfaceScale - 1e-6))}
+                      onChange={(e) => void setZoom(ZOOM_LEVELS[Number(e.target.value)])}
+                      style={{ flex: 1 }}
+                    />
+                    <span data-testid="interface-scale-value" style={{ minWidth: 48, textAlign: "right", fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
+                      {Math.round(interfaceScale * 100)}%
+                    </span>
+                    <button
+                      type="button"
+                      className="btn"
+                      data-testid="interface-scale-reset"
+                      onClick={() => void resetZoom()}
+                      disabled={interfaceScale === 1}
+                    >
+                      Reset
                     </button>
                   </div>
                 </div>

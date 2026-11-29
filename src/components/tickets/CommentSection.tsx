@@ -3,6 +3,7 @@ import { MessageSquare, Send, Edit3, Trash2, Eye, Check, X } from "lucide-react"
 import { useTickets } from "../../context/TicketContext";
 import type { TicketComment } from "../../lib/tickets/commentService";
 import { MarkdownRenderer } from "../common/MarkdownRenderer";
+import { useConfirm } from "../common/ConfirmDialog";
 
 interface CommentSectionProps {
   ticketId: string;
@@ -10,6 +11,7 @@ interface CommentSectionProps {
 
 export function CommentSection({ ticketId }: CommentSectionProps) {
   const { getComments, addComment, updateComment, deleteComment } = useTickets();
+  const confirm = useConfirm();
   const [comments, setComments] = useState<TicketComment[]>([]);
   const [newContent, setNewContent] = useState("");
   const [isPreviewNew, setIsPreviewNew] = useState(false);
@@ -51,7 +53,9 @@ export function CommentSection({ ticketId }: CommentSectionProps) {
     loadComments();
   };
 
-  const handleDelete = (commentId: string) => {
+  const handleDelete = async (commentId: string) => {
+    const ok = await confirm({ title: "Delete Comment", message: "This comment will be permanently removed." });
+    if (!ok) return;
     deleteComment(commentId);
     loadComments();
   };

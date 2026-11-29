@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Paperclip, Image as ImageIcon, Video, Trash2, Copy, Check, X, Upload, Maximize2 } from "lucide-react";
 import { AttachmentService, type TicketAttachment } from "../../lib/tickets/attachmentService";
 import { useAuth } from "../../context/AuthContext";
+import { useConfirm } from "../common/ConfirmDialog";
 
 export interface TicketAttachmentsSectionProps {
   ticketId: string;
@@ -16,6 +17,7 @@ export function TicketAttachmentsSection({ ticketId }: TicketAttachmentsSectionP
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const attachmentService = React.useMemo(() => new AttachmentService(), []);
+  const confirm = useConfirm();
 
   const loadAttachments = React.useCallback(() => {
     if (!user) return;
@@ -75,8 +77,10 @@ export function TicketAttachmentsSection({ ticketId }: TicketAttachmentsSectionP
     }
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (!user) return;
+    const ok = await confirm({ title: "Delete Attachment", message: "This attachment will be permanently removed." });
+    if (!ok) return;
     try {
       attachmentService.deleteAttachment(id, user.id);
       loadAttachments();

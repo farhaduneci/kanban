@@ -20,6 +20,7 @@ import { useTodos } from "../../context/TodoContext";
 import { useTabs } from "../../context/TabContext";
 import { useTickets } from "../../context/TicketContext";
 import { getCadenceRemainingLabel, getTargetDateRemainingLabel } from "../../utils/cadenceTime";
+import { useConfirm } from "../common/ConfirmDialog";
 
 interface TodoItemRowProps {
   todo: TodoRecord;
@@ -53,6 +54,7 @@ export function TodoItemRow({
   onDragEnd,
 }: TodoItemRowProps) {
   const { toggleTodo, toggleStar, updateTodo, deleteTodo, selectedTodo, setSelectedTodo } = useTodos();
+  const confirm = useConfirm();
   const { openTicketTab } = useTabs();
   const { tickets } = useTickets();
 
@@ -553,7 +555,10 @@ export function TodoItemRow({
           <button
             type="button"
             className="btn-ghost btn-icon btn-sm"
-            onClick={() => deleteTodo(todo.id)}
+            onClick={async () => {
+              const ok = await confirm({ title: "Delete Todo", message: "This todo will be permanently removed." });
+              if (ok) deleteTodo(todo.id);
+            }}
             data-testid={`todo-delete-btn-${todo.id}`}
             style={{
               height: "26px",
